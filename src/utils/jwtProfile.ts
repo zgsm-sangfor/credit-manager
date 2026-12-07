@@ -21,7 +21,7 @@ export function readJwtProfile(token: string | undefined): JwtProfile {
         const fields = claims as Record<string, unknown>;
         const text = (key: string): string => (typeof fields[key] === 'string' ? fields[key] : '');
         return {
-            userName: text('display_name'),
+            userName: text('display_name') || text('name') || text('preferred_username'),
             userId: text('sub'),
             universalId: text('universal_id'),
             employeeNumber: text('employee_number'),

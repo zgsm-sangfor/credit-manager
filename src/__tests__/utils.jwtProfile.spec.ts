@@ -48,6 +48,41 @@ describe('JWT profile display', () => {
         ).toEqual(empty);
     });
 
+    it('falls back to name and preferred_username when display_name is absent or empty', () => {
+        expect(
+            readJwtProfile(
+                token({
+                    name: 'Bob',
+                    preferred_username: 'bob_dev',
+                    sub: 'user-2',
+                    universal_id: 'quota-2',
+                }),
+            ),
+        ).toEqual({
+            userName: 'Bob',
+            userId: 'user-2',
+            universalId: 'quota-2',
+            employeeNumber: '',
+        });
+
+        expect(
+            readJwtProfile(
+                token({
+                    display_name: '',
+                    name: null,
+                    preferred_username: 'charlie_dev',
+                    sub: 'user-3',
+                    universal_id: 'quota-3',
+                }),
+            ),
+        ).toEqual({
+            userName: 'charlie_dev',
+            userId: 'user-3',
+            universalId: 'quota-3',
+            employeeNumber: '',
+        });
+    });
+
     it('falls back for missing, malformed or non-object payloads', () => {
         for (const value of [
             undefined,
