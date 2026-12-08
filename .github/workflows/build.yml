@@ -156,7 +156,6 @@ jobs:
               run: |
                   docker buildx imagetools create \
                     -t ${{ secrets.DOCKERHUB_REPOSITORY }}/credit-manager:${{ steps.version.outputs.version }} \
-                    -t ${{ secrets.DOCKERHUB_REPOSITORY }}/credit-manager:latest \
                     $(printf '${{ secrets.DOCKERHUB_REPOSITORY }}/credit-manager@sha256:%s ' *)
 
             - name: Create manifest list and push to GHCR
@@ -164,7 +163,6 @@ jobs:
               run: |
                   docker buildx imagetools create \
                     -t ghcr.io/${{ github.repository }}:${{ steps.version.outputs.version }} \
-                    -t ghcr.io/${{ github.repository }}:latest \
                     $(printf 'ghcr.io/${{ github.repository }}@sha256:%s ' *)
 
             - name: Inspect image

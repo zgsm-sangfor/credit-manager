@@ -1,9 +1,8 @@
 name: Commit to Main Repository
 
+# 兼容老版本 quota-manager 分支禁用 tag 自动同步，避免覆盖主仓 main 分支
 on:
-  push:
-    tags:
-      - 'v*.*.*'
+  workflow_dispatch:
 
 jobs:
   commit-to-main:
