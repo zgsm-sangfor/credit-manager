@@ -116,14 +116,72 @@ describe('token utils', () => {
             );
             expect(expiredWrites.length).toBeGreaterThan(0);
             // 应包含根路径与当前路径的过期写入
-            expect(
-                expiredWrites.some((w) => w.includes('path=/') && !w.includes('domain=')),
-            ).toBe(true);
+            expect(expiredWrites.some((w) => w.includes('path=/') && !w.includes('domain='))).toBe(
+                true,
+            );
             // 跨父域共享场景下应带父域 domain
             expect(expiredWrites.some((w) => w.includes('domain=sangfor.com'))).toBe(true);
 
             // 兜底调用 js-cookie 清理
             expect(Cookies.remove).toHaveBeenCalledWith('zgsmAdminToken');
+
+            setCookieSpy.mockRestore();
+        });
+
+        it('should clear only current domain and immediate parent domain (e.g. aidc.sit.cmhk.com)', () => {
+            Object.defineProperty(window, 'location', {
+                value: {
+                    hostname: 'aidc.sit.cmhk.com',
+                    pathname: '/credit/manager/credits',
+                    href: 'https://aidc.sit.cmhk.com/credit/manager/credits',
+                    origin: 'https://aidc.sit.cmhk.com',
+                    search: '',
+                    hash: '',
+                },
+                writable: true,
+            });
+
+            const setCookieSpy = vi.spyOn(document, 'cookie', 'set');
+
+            clearToken();
+
+            const writes = setCookieSpy.mock.calls.map((call) => String(call[0]));
+            expect(writes.some((w) => w.includes('path=/; domain=aidc.sit.cmhk.com'))).toBe(true);
+            expect(writes.some((w) => w.includes('path=/; domain=.aidc.sit.cmhk.com'))).toBe(true);
+            expect(writes.some((w) => w.includes('path=/; domain=sit.cmhk.com'))).toBe(true);
+            expect(writes.some((w) => w.includes('path=/; domain=.sit.cmhk.com'))).toBe(true);
+            expect(writes.some((w) => w.includes('path=/credit; domain=.sit.cmhk.com'))).toBe(true);
+            expect(
+                writes.some((w) => w.includes('path=/credit/manager; domain=.sit.cmhk.com')),
+            ).toBe(true);
+            // 不越级清理更高层父域（.cmhk.com / cmhk.com）
+            expect(
+                writes.some((w) => w.includes('domain=cmhk.com') || w.includes('domain=.cmhk.com')),
+            ).toBe(false);
+
+            setCookieSpy.mockRestore();
+        });
+
+        it('should skip invalid domain suffixes for IP addresses', () => {
+            Object.defineProperty(window, 'location', {
+                value: {
+                    hostname: '127.0.0.1',
+                    pathname: '/credit/manager/',
+                    href: 'http://127.0.0.1/credit/manager/',
+                    origin: 'http://127.0.0.1',
+                    search: '',
+                    hash: '',
+                },
+                writable: true,
+            });
+
+            const setCookieSpy = vi.spyOn(document, 'cookie', 'set');
+
+            clearToken();
+
+            const writes = setCookieSpy.mock.calls.map((call) => String(call[0]));
+            expect(writes.some((w) => w.includes('path=/') && !w.includes('domain='))).toBe(true);
+            expect(writes.some((w) => w.includes('domain='))).toBe(false);
 
             setCookieSpy.mockRestore();
         });
